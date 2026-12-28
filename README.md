@@ -11,7 +11,7 @@ A PowerShell backup and restore utility for Windows. Backs up a list of installe
 - **My Files** — compresses a folder of your choice into `myFiles.tar.gz`, following symlinks
 
 ## Usage
-To use `winsl` from anywhere, add the folder containing `Winsl.ps1` to your `PATH`. Otherwise, run it from that folder as `.\winsl`.
+To use `winsl` from anywhere, add the folder containing `winsl.ps1` to your `PATH`. Otherwise, run it from that folder as `.\winsl`.
 
 ### Backup
 ```powershell
