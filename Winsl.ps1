@@ -20,10 +20,10 @@
     Acts as the source or destination where the my folder will be placed.
 
 .EXAMPLE
-    BackupUtil -Backup -Path "D:\Backups" -MyFilesPath "E:\myFiles"
+    winsl -Backup -Path "D:\Backups" -MyFilesPath "E:\myFiles"
  
 .EXAMPLE
-    BackupUtil -Restore -Path "D:\Backups\Backup_2025-01-15_120000" -MyFilesPath "D:\Users\myuser\myFolder"
+    winsl -Restore -Path "D:\Backups\Backup_2025-01-15_120000" -MyFilesPath "D:\Users\myuser\myFolder"
 #>
 
 #Defining input parameters.
