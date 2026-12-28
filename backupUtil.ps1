@@ -1,4 +1,4 @@
-# Requires -Version 7.6.1
+#Requires -Version 7.6.1
 <#
 .SYNOPSIS
     System backup and restore utility for windows.
@@ -89,10 +89,28 @@ function backup {
     backupWinget -Path $backupPath
 
     $myFilesBackupPath = Join-Path -Path $backupPath -ChildPath "myFiles.tar.gz"
-    tar -vhczf $myFilesBackupPath -C $MyFilesPath .
+
+    #Files are copied first, as tar.exe leaves other folders empty after a single unreadable file.
+    $ErrorActionPreference = "Stop"
+    $tempPath = Join-Path -Path $env:TEMP -ChildPath "Winsl_$(New-Guid)"
+    robocopy (Convert-Path $MyFilesPath) $tempPath /E /R:1 /W:1 /XD $tempPath /NP /NFL /NDL
+    $copyExitCode = $LASTEXITCODE
+
+    #Hidden, system and read-only items would be left out of the archive, so reset them on the copy.
+    Get-ChildItem $tempPath -Recurse -Force | ForEach-Object { $_.Attributes = "Normal" }
+    $archive = [System.IO.Compression.GZipStream]::new((New-Item $myFilesBackupPath).Create(), [System.IO.Compression.CompressionMode]::Compress)
+    try { [System.Formats.Tar.TarFile]::CreateFromDirectory($tempPath, $archive, $false) }
+    finally {
+        $archive.Dispose()
+        Remove-Item $tempPath -Recurse -Force
+    }
 
     $myInstalledAppsPath = Join-Path -Path $backupPath -ChildPath "installedApps.txt"
     Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Select DisplayName | Sort-Object DisplayName > $myInstalledAppsPath
+
+    if ($copyExitCode -ge 8) {
+        throw "Some files are missing from the backup, see the robocopy errors above."
+    }
 }
 #endregion
 
@@ -103,7 +121,10 @@ function restore {
         restoreWinget
 
         $myFileBackupPath = Join-Path -Path $Path -ChildPath "myFiles.tar.gz"
-        tar -zxf $myFileBackupPath -C $MyFilesPath
+        $ErrorActionPreference = "Stop"
+        $archive = [System.IO.Compression.GZipStream]::new((Get-Item $myFileBackupPath).OpenRead(), [System.IO.Compression.CompressionMode]::Decompress)
+        try { [System.Formats.Tar.TarFile]::ExtractToDirectory($archive, (Convert-Path $MyFilesPath), $true) }
+        finally { $archive.Dispose() }
 
         [System.Environment]::SetEnvironmentVariable(
             "PATH",
